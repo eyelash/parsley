@@ -283,6 +283,9 @@ public:
 template <class P> constexpr Repeat<P> repeat(P p, unsigned int count) {
 	return Repeat<P>(p, count);
 }
+template <class P> constexpr Repeat<P> conditional(bool condition, P p) {
+	return Repeat<P>(p, condition);
+}
 
 template <class P> void print_impl(const Repeat<P>& p, Context& context) {
 	for (unsigned int i = 0; i < p.count; ++i) {
@@ -301,12 +304,7 @@ constexpr Plural plural(const char* word, unsigned int count) {
 }
 
 inline void print_impl(const Plural& p, Context& context) {
-	print_impl(number(p.count), context);
-	context.print(' ');
-	print_impl(p.word, context);
-	if (p.count != 1) {
-		context.print('s');
-	}
+	print_impl(sequence(number(p.count), ' ', p.word, conditional(p.count != 1, 's')), context);
 }
 
 struct DiagnosticType {
