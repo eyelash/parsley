@@ -202,6 +202,25 @@ constexpr Number<unsigned int, 10, ' '> number(unsigned int n, unsigned int min_
 	return Number<unsigned int, 10, ' '>(n, min_width);
 }
 
+template <class T> class SignedNumber {
+	T n;
+public:
+	constexpr SignedNumber(T n): n(n) {}
+	void print(Context& context) const {
+		using U = typename std::make_unsigned<T>::type;
+		if (n < 0) {
+			context.print('-');
+			Number<U, 10, ' '>(-static_cast<U>(n), 0).print(context);
+		}
+		else {
+			Number<U, 10, ' '>(static_cast<U>(n), 0).print(context);
+		}
+	}
+};
+constexpr SignedNumber<int> signed_number(int n) {
+	return SignedNumber<int>(n);
+}
+
 constexpr Number<unsigned int, 16, '0'> hexadecimal(unsigned int n, unsigned int min_width = 0) {
 	return Number<unsigned int, 16, '0'>(n, min_width);
 }
