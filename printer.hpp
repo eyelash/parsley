@@ -198,9 +198,6 @@ public:
 		return get_width(n);
 	}
 };
-constexpr Number<unsigned int, 10, ' '> number(unsigned int n, unsigned int min_width = 0) {
-	return Number<unsigned int, 10, ' '>(n, min_width);
-}
 
 template <class T> class SignedNumber {
 	T n;
@@ -217,19 +214,21 @@ public:
 		}
 	}
 };
-constexpr SignedNumber<int> signed_number(int n) {
-	return SignedNumber<int>(n);
-}
 
-constexpr Number<unsigned int, 16, '0'> hexadecimal(unsigned int n, unsigned int min_width = 0) {
-	return Number<unsigned int, 16, '0'>(n, min_width);
+template <class T> constexpr enable_if_t<std::is_unsigned<T>::value, Number<T, 10, ' '>> number(T n, unsigned int min_width = 0) {
+	return Number<T, 10, ' '>(n, min_width);
+}
+template <class T> constexpr enable_if_t<std::is_signed<T>::value, SignedNumber<T>> number(T n) {
+	return SignedNumber<T>(n);
+}
+template <class T> constexpr enable_if_t<std::is_unsigned<T>::value, Number<T, 16, '0'>> hexadecimal(T n, unsigned int min_width = 0) {
+	return Number<T, 16, '0'>(n, min_width);
 }
 template <class T> constexpr Number<std::uintptr_t, 16, '0'> pointer(const T* ptr) {
 	return Number<std::uintptr_t, 16, '0'>(reinterpret_cast<std::uintptr_t>(ptr), sizeof(T*) * 2);
 }
-
-constexpr Number<unsigned int, 8, '0'> octal(unsigned int n, unsigned int min_width = 0) {
-	return Number<unsigned int, 8, '0'>(n, min_width);
+template <class T> constexpr enable_if_t<std::is_unsigned<T>::value, Number<T, 8, '0'>> octal(T n, unsigned int min_width = 0) {
+	return Number<T, 8, '0'>(n, min_width);
 }
 
 template <class P> class SGRPrinter {
