@@ -292,6 +292,29 @@ constexpr auto magenta = SGRFunctor(35, 39);
 constexpr auto cyan = SGRFunctor(36, 39);
 #endif
 
+template <class P0, class P1> class Conditional {
+public:
+	P0 p0;
+	P1 p1;
+	bool condition;
+	constexpr Conditional(bool condition, P0 p0, P1 p1): p0(p0), p1(p1), condition(condition) {}
+};
+template <class P0, class P1> constexpr Conditional<P0, P1> conditional(bool condition, P0 p0, P1 p1) {
+	return Conditional<P0, P1>(condition, p0, p1);
+}
+template <class P> constexpr Conditional<P, Sequence<>> conditional(bool condition, P p) {
+	return conditional(condition, p, sequence());
+}
+
+template <class P0, class P1> void print_impl(const Conditional<P0, P1>& p, Context& context) {
+	if (p.condition) {
+		print_impl(p.p0, context);
+	}
+	else {
+		print_impl(p.p1, context);
+	}
+}
+
 template <class P> class Repeat {
 public:
 	P p;
@@ -300,9 +323,6 @@ public:
 };
 template <class P> constexpr Repeat<P> repeat(P p, unsigned int count) {
 	return Repeat<P>(p, count);
-}
-template <class P> constexpr Repeat<P> conditional(bool condition, P p) {
-	return Repeat<P>(p, condition);
 }
 
 template <class P> void print_impl(const Repeat<P>& p, Context& context) {
