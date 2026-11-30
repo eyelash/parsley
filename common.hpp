@@ -204,9 +204,6 @@ public:
 		return Range<std::reverse_iterator<I>>(std::reverse_iterator<I>(end_), std::reverse_iterator<I>(begin_));
 	}
 };
-template <class T> Range<typename std::vector<T>::const_iterator> range(const std::vector<T>& v) {
-	return Range<typename std::vector<T>::const_iterator>(v.begin(), v.end());
-}
 template <class T> constexpr enable_if_t<std::is_arithmetic<T>::value, Range<ArithmeticIterator<T>>> range(T begin_, T end_) {
 	return Range<ArithmeticIterator<T>>(ArithmeticIterator<T>(begin_), ArithmeticIterator<T>(end_));
 }
@@ -215,6 +212,12 @@ template <class T> constexpr enable_if_t<std::is_arithmetic<T>::value, Range<Ari
 }
 template <class I> enable_if_t<!std::is_arithmetic<I>::value, Range<I>> range(I begin_, I end_) {
 	return Range<I>(begin_, end_);
+}
+template <class T, std::size_t N> Range<T*> range(T (&array)[N]) {
+	return Range<T*>(array, array + N);
+}
+template <class T> Range<const T*> range(const std::vector<T>& v) {
+	return Range<const T*>(v.data(), v.data() + v.size());
 }
 
 class StringView {

@@ -109,6 +109,45 @@ template <class... P> void print_impl(const Format<P...>& p, Context& context) {
 	print_formatted(p.p, p.s, context);
 }
 
+template <class P0, class P1> class Conditional {
+public:
+	P0 p0;
+	P1 p1;
+	bool condition;
+	constexpr Conditional(bool condition, P0 p0, P1 p1): p0(p0), p1(p1), condition(condition) {}
+};
+template <class P0, class P1> constexpr Conditional<P0, P1> conditional(bool condition, P0 p0, P1 p1) {
+	return Conditional<P0, P1>(condition, p0, p1);
+}
+template <class P> constexpr Conditional<P, Sequence<>> conditional(bool condition, P p) {
+	return conditional(condition, p, sequence());
+}
+
+template <class P0, class P1> void print_impl(const Conditional<P0, P1>& p, Context& context) {
+	if (p.condition) {
+		print_impl(p.p0, context);
+	}
+	else {
+		print_impl(p.p1, context);
+	}
+}
+
+template <class P> class Repeat {
+public:
+	P p;
+	unsigned int count;
+	constexpr Repeat(P p, unsigned int count): p(p), count(count) {}
+};
+template <class P> constexpr Repeat<P> repeat(P p, unsigned int count) {
+	return Repeat<P>(p, count);
+}
+
+template <class P> void print_impl(const Repeat<P>& p, Context& context) {
+	for (unsigned int i = 0; i < p.count; ++i) {
+		print_impl(p.p, context);
+	}
+}
+
 template <class P> class Ln {
 public:
 	P p;
@@ -231,6 +270,19 @@ template <class T> constexpr enable_if_t<std::is_unsigned<T>::value, Number<T, 8
 	return Number<T, 8, '0'>(n, min_width);
 }
 
+class Plural {
+	const char* word;
+	unsigned int count;
+public:
+	constexpr Plural(const char* word, unsigned int count): word(word), count(count) {}
+	void print(Context& context) const {
+		print_impl(sequence(number(count), ' ', word, conditional(count != 1, 's')), context);
+	}
+};
+constexpr Plural plural(const char* word, unsigned int count) {
+	return Plural(word, count);
+}
+
 template <class P> class SGRPrinter {
 	unsigned int enable;
 	unsigned int disable;
@@ -291,59 +343,6 @@ constexpr auto blue = SGRFunctor(34, 39);
 constexpr auto magenta = SGRFunctor(35, 39);
 constexpr auto cyan = SGRFunctor(36, 39);
 #endif
-
-template <class P0, class P1> class Conditional {
-public:
-	P0 p0;
-	P1 p1;
-	bool condition;
-	constexpr Conditional(bool condition, P0 p0, P1 p1): p0(p0), p1(p1), condition(condition) {}
-};
-template <class P0, class P1> constexpr Conditional<P0, P1> conditional(bool condition, P0 p0, P1 p1) {
-	return Conditional<P0, P1>(condition, p0, p1);
-}
-template <class P> constexpr Conditional<P, Sequence<>> conditional(bool condition, P p) {
-	return conditional(condition, p, sequence());
-}
-
-template <class P0, class P1> void print_impl(const Conditional<P0, P1>& p, Context& context) {
-	if (p.condition) {
-		print_impl(p.p0, context);
-	}
-	else {
-		print_impl(p.p1, context);
-	}
-}
-
-template <class P> class Repeat {
-public:
-	P p;
-	unsigned int count;
-	constexpr Repeat(P p, unsigned int count): p(p), count(count) {}
-};
-template <class P> constexpr Repeat<P> repeat(P p, unsigned int count) {
-	return Repeat<P>(p, count);
-}
-
-template <class P> void print_impl(const Repeat<P>& p, Context& context) {
-	for (unsigned int i = 0; i < p.count; ++i) {
-		print_impl(p.p, context);
-	}
-}
-
-class Plural {
-public:
-	const char* word;
-	unsigned int count;
-	constexpr Plural(const char* word, unsigned int count): word(word), count(count) {}
-};
-constexpr Plural plural(const char* word, unsigned int count) {
-	return Plural(word, count);
-}
-
-inline void print_impl(const Plural& p, Context& context) {
-	print_impl(sequence(number(p.count), ' ', p.word, conditional(p.count != 1, 's')), context);
-}
 
 struct DiagnosticType {
 	struct Error {
