@@ -6,6 +6,7 @@
 #include <cerrno>
 
 #ifdef _WIN32
+#define NOMINMAX
 #include <Windows.h>
 #else
 #include <unistd.h>
@@ -360,11 +361,14 @@ public:
 
 class File {
 	#ifdef _WIN32
+	HANDLE handle;
 	#else
 	int fd;
 	#endif
 public:
 	#ifdef _WIN32
+	File(HANDLE handle): handle(handle) {}
+	File(): handle(INVALID_HANDLE_VALUE) {}
 	#else
 	File(int fd): fd(fd) {}
 	File(): fd(-1) {}
@@ -372,6 +376,8 @@ public:
 	File(const File&) = delete;
 	File(File&& file) {
 		#ifdef _WIN32
+		handle = file.handle;
+		file.handle = INVALID_HANDLE_VALUE;
 		#else
 		fd = file.fd;
 		file.fd = -1;
@@ -379,6 +385,9 @@ public:
 	}
 	~File() {
 		#ifdef _WIN32
+		if (handle != INVALID_HANDLE_VALUE) {
+			CloseHandle(handle);
+		}
 		#else
 		if (fd != -1) {
 			close(fd);
@@ -388,6 +397,11 @@ public:
 	File& operator =(const File&) = delete;
 	File& operator =(File&& file) {
 		#ifdef _WIN32
+		if (handle != INVALID_HANDLE_VALUE) {
+			CloseHandle(handle);
+		}
+		handle = file.handle;
+		file.handle = INVALID_HANDLE_VALUE;
 		#else
 		if (fd != -1) {
 			close(fd);
@@ -399,7 +413,7 @@ public:
 	}
 	explicit operator bool() const {
 		#ifdef _WIN32
-		return false;
+		return handle != INVALID_HANDLE_VALUE;
 		#else
 		return fd != -1;
 		#endif
@@ -551,6 +565,7 @@ class StandardInput {
 public:
 	static BufferedInput& get() {
 		#ifdef _WIN32
+		static ReadFile standard_input;
 		#else
 		static ReadFile standard_input(STDIN_FILENO);
 		#endif
@@ -563,6 +578,7 @@ class StandardOutput {
 public:
 	static BufferedOutput& get() {
 		#ifdef _WIN32
+		static WriteFile standard_output;
 		#else
 		static WriteFile standard_output(STDOUT_FILENO);
 		#endif
@@ -575,6 +591,7 @@ class StandardError {
 public:
 	static BufferedOutput& get() {
 		#ifdef _WIN32
+		static WriteFile standard_error;
 		#else
 		static WriteFile standard_error(STDERR_FILENO);
 		#endif
